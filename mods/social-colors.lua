@@ -7,8 +7,7 @@ local hooksecurefunc = ShaguTweaks.hooksecurefunc
 local GetExpansion = ShaguTweaks.GetExpansion
 local cmatch = ShaguTweaks.cmatch
 local rgbhex = ShaguTweaks.rgbhex
-local strsplit = ShaguTweaks.strsplit
-local friendinfo = gsub(gsub(FRIENDS_LEVEL_TEMPLATE,"%%s","%%s %%s"),"%%d","%%s")
+local friendinfo = gsub(gsub(FRIENDS_LEVEL_TEMPLATE, "%%s", "%%s %%s"), "%%d", "%%s")
 
 local module = ShaguTweaks:register({
   title = T["Social Colors"],
@@ -19,36 +18,27 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
-  do -- add class colors to chat
-    for i=1,NUM_CHAT_WINDOWS do
-      local isCombat = 0
-      if _G["ChatFrame"..i] and _G["ChatFrame"..i].messageTypeList then
-        for _, msg in pairs(_G["ChatFrame"..i].messageTypeList) do
-          if strfind(msg, "SPELL", 1) or strfind(msg, "COMBAT", 1) then
-            isCombat = isCombat + 1
-          end
-        end
-      end
-
-      if _G["ChatFrame"..i] and not _G["ChatFrame"..i].HookAddMessageColor and not Prat and isCombat < 5 then
-        _G["ChatFrame"..i].HookAddMessageColor = _G["ChatFrame"..i].AddMessage
-        _G["ChatFrame"..i].AddMessage = function(frame, text, a1, a2, a3, a4, a5)
+  if not Prat then -- add class colors to chat
+    for i = 1, NUM_CHAT_WINDOWS do
+      local chatFrame = _G["ChatFrame"..i]
+      if chatFrame and not chatFrame.HookAddMessageColor then
+        chatFrame.HookAddMessageColor = chatFrame.AddMessage
+        chatFrame.AddMessage = function(frame, text, a1, a2, a3, a4, a5)
           if text then
             for name in gfind(text, "|Hplayer:(.-)|h") do
-              local real, _ = strsplit(":", name)
+              name = string.gsub(name, "^.*(.-):.*$", "%1", 1)
               local color = "|cffaaaaaa"
-              local class = GetUnitData(real)
+              local class = GetUnitData(name)
 
               if class and class ~= UNKNOWN then
                 color = rgbhex(RAID_CLASS_COLORS[class])
               end
 
-              text = string.gsub(text, "|Hplayer:"..name.."|h%["..real.."%]|h(.-:-)",
-                "|r["..color.."|Hplayer:"..name.."|h" .. color .. real .. "|h|r".."]|r".."%1")
+              text = string.gsub(text, "|Hplayer:"..name.."|h%["..name.."%]|h(.-:-)",
+                "|r["..color.."|Hplayer:"..name.."|h"..color..name.."|h|r".."]|r".."%1")
             end
           end
-
-          _G["ChatFrame"..i].HookAddMessageColor(frame, text, a1, a2, a3, a4, a5)
+          return chatFrame.HookAddMessageColor(frame, text, a1, a2, a3, a4, a5)
         end
       end
     end
@@ -71,11 +61,12 @@ module.enable = function(self)
   do -- add colors to guild list
     hooksecurefunc("GuildStatus_Update", function()
       local playerzone = GetRealZoneText()
-      local off = FauxScrollFrame_GetOffset(GuildListScrollFrame)
       local _, _, playerrankindex = GetGuildInfo("player")
 
-      for i=1, GUILDMEMBERS_TO_DISPLAY, 1 do
-        local name, _, rankindex, level, class, zone, _, _, online = GetGuildRosterInfo(off + i)
+      for i = 1, GUILDMEMBERS_TO_DISPLAY do
+        local button = FriendsFrame.playerStatusFrame and _G["GuildFrameButton"..i] or _G["GuildFrameGuildStatusButton"..i]
+        local index = button and button:IsShown() and button.guildIndex or 0
+        local name, _, rankindex, level, class, zone, _, _, online = GetGuildRosterInfo(index)
 
         class = L["class"][class]
 
@@ -83,13 +74,13 @@ module.enable = function(self)
           if class then
             local color = RAID_CLASS_COLORS[class]
             if online then
-              _G["GuildFrameButton"..i.."Name"]:SetTextColor(color.r,color.g,color.b,1)
-              _G["GuildFrameButton"..i.."Class"]:SetTextColor(color.r,color.g,color.b,1)
-              _G["GuildFrameGuildStatusButton"..i.."Name"]:SetTextColor(color.r,color.g,color.b,1)
+              _G["GuildFrameButton"..i.."Name"]:SetTextColor(color.r, color.g, color.b, 1)
+              _G["GuildFrameButton"..i.."Class"]:SetTextColor(color.r, color.g, color.b, 1)
+              _G["GuildFrameGuildStatusButton"..i.."Name"]:SetTextColor(color.r, color.g, color.b, 1)
             else
-              _G["GuildFrameButton"..i.."Name"]:SetTextColor(color.r,color.g,color.b,.5)
-              _G["GuildFrameButton"..i.."Class"]:SetTextColor(color.r,color.g,color.b,.5)
-              _G["GuildFrameGuildStatusButton"..i.."Name"]:SetTextColor(color.r,color.g,color.b,.5)
+              _G["GuildFrameButton"..i.."Name"]:SetTextColor(color.r, color.g, color.b, .5)
+              _G["GuildFrameButton"..i.."Class"]:SetTextColor(color.r, color.g, color.b, .5)
+              _G["GuildFrameGuildStatusButton"..i.."Name"]:SetTextColor(color.r, color.g, color.b, .5)
             end
           end
 
@@ -123,10 +114,10 @@ module.enable = function(self)
     hooksecurefunc("FriendsList_Update", function()
       if GetNumFriends() == 0 then return end
 
-      local playerzone  = GetRealZoneText()
+      local playerzone = GetRealZoneText()
       local off = FauxScrollFrame_GetOffset(FriendsFrameFriendsScrollFrame)
 
-      for i=1, FRIENDS_TO_DISPLAY do
+      for i = 1, FRIENDS_TO_DISPLAY do
         local name, level, class, zone, connected, status = GetFriendInfo(off + i)
         if not name or name == _G.UNKNOWN then break end
         local friendName = _G["FriendsFrameFriendButton"..i.."ButtonTextName"]
@@ -139,9 +130,9 @@ module.enable = function(self)
           local ccolor = RAID_CLASS_COLORS[L["class"][class]] or { 1, 1, 1 }
           local lcolor = GetDifficultyColor(tonumber(level)) or { 1, 1, 1 }
 
-          zone = ( zone == playerzone and "|cffffffff" or "|cffcccccc" ) .. zone .. "|r"
-          local cname = rgbhex(ccolor) .. name .. "|r"
-          local clevel = rgbhex(lcolor) .. level .. "|r"
+          zone = (zone == playerzone and "|cffffffff" or "|cffcccccc")..zone.."|r"
+          local cname = rgbhex(ccolor)..name.."|r"
+          local clevel = rgbhex(lcolor)..level.."|r"
 
           if playerdb[name] then
             playerdb[name].lastseen = date("%a %d-%b-%Y")
@@ -152,25 +143,25 @@ module.enable = function(self)
 
           if friendName then
             friendName:SetText(cname)
-            friendLoc:SetText(format(TEXT(FRIENDS_LIST_TEMPLATE), zone, status))
+            friendLoc:SetText(format(FRIENDS_LIST_TEMPLATE, zone, status))
           else
-            friendLoc:SetText(format(TEXT(FRIENDS_LIST_TEMPLATE), cname, zone, status))
+            friendLoc:SetText(format(FRIENDS_LIST_TEMPLATE, cname, zone, status))
           end
 
-          friendInfo:SetText(format(TEXT(friendinfo), clevel, class, ""))
-          caption:SetVertexColor(1,1,1,.9)
-          friendInfo:SetVertexColor(1,1,1,.9)
+          friendInfo:SetText(format(friendinfo, clevel, class, ""))
+          caption:SetVertexColor(1, 1, 1, .9)
+          friendInfo:SetVertexColor(1, 1, 1, .9)
         else
           if playerdb[name] and playerdb[name].cname and playerdb[name].clevel and playerdb[name].lastseen then
-            caption:SetText(format(TEXT(FRIENDS_LIST_OFFLINE_TEMPLATE), playerdb[name].cname))
-            friendInfo:SetText(format(TEXT(friendinfo), playerdb[name].clevel, playerdb[name].lastseen, ""))
+            caption:SetText(format(FRIENDS_LIST_OFFLINE_TEMPLATE, playerdb[name].cname))
+            friendInfo:SetText(format(friendinfo, playerdb[name].clevel, playerdb[name].lastseen, ""))
           else
-            caption:SetText(format(TEXT(FRIENDS_LIST_OFFLINE_TEMPLATE), name.."|r"))
-            friendInfo:SetText(TEXT(UNKNOWN))
+            caption:SetText(format(FRIENDS_LIST_OFFLINE_TEMPLATE, name.."|r"))
+            friendInfo:SetText(UNKNOWN)
           end
 
-          caption:SetVertexColor(1,1,1,.4)
-          friendInfo:SetVertexColor(1,1,1,.4)
+          caption:SetVertexColor(1, 1, 1, .4)
+          friendInfo:SetVertexColor(1, 1, 1, .4)
         end
       end
     end)
@@ -181,42 +172,40 @@ module.enable = function(self)
       local num, max = GetNumWhoResults()
       local off = FauxScrollFrame_GetOffset(WhoListScrollFrame)
 
-      local playerzone  = GetRealZoneText()
-      local playerrace  = UnitRace("player")
+      local playerzone = GetRealZoneText()
+      local playerrace = UnitRace("player")
       local playerguild = GetGuildInfo("player")
 
-      for i=1, WHOS_TO_DISPLAY do
+      for i = 1, WHOS_TO_DISPLAY do
         local name, guild, level, race, class, zone = GetWhoInfo(off + i)
         local displayedText = ""
 
         if num + 1 >= MAX_WHOS_FROM_SERVER then
           displayedText = format(WHO_FRAME_SHOWN_TEMPLATE, MAX_WHOS_FROM_SERVER)
-          WhoFrameTotals:SetText("|cffffffff" .. format(GetText("WHO_FRAME_TOTAL_TEMPLATE", nil, num), max).."  |cffaaaaaa"..displayedText)
+          WhoFrameTotals:SetText("|cffffffff"..format(GetText("WHO_FRAME_TOTAL_TEMPLATE", nil, num), max).."  |cffaaaaaa"..displayedText)
         else
           displayedText = format(WHO_FRAME_SHOWN_TEMPLATE, num)
-          WhoFrameTotals:SetText("|cffffffff" .. format(GetText("WHO_FRAME_TOTAL_TEMPLATE", nil, num), num).."  |cffaaaaaa"..displayedText)
+          WhoFrameTotals:SetText("|cffffffff"..format(GetText("WHO_FRAME_TOTAL_TEMPLATE", nil, num), num).."  |cffaaaaaa"..displayedText)
         end
 
         class = L["class"][class]
 
         _G["WhoFrameButton"..i.."Name"]:SetTextColor(NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b)
 
-        if (UIDropDownMenu_GetSelectedID(WhoFrameDropDown) == 1) then
-          if (zone == playerzone) then
+        if UIDropDownMenu_GetSelectedID(WhoFrameDropDown) == 1 then
+          if zone == playerzone then
             _G["WhoFrameButton"..i.."Variable"]:SetTextColor(.5, 1, 1)
           else
             _G["WhoFrameButton"..i.."Variable"]:SetTextColor(1, 1, 1)
           end
-
-        elseif (UIDropDownMenu_GetSelectedID(WhoFrameDropDown) == 2) then
-          if (guild == playerguild) then
+        elseif UIDropDownMenu_GetSelectedID(WhoFrameDropDown) == 2 then
+          if guild == playerguild then
             _G["WhoFrameButton"..i.."Variable"]:SetTextColor(.5, 1, 1)
           else
             _G["WhoFrameButton"..i.."Variable"]:SetTextColor(1, 1, 1)
           end
-
-        elseif (UIDropDownMenu_GetSelectedID(WhoFrameDropDown) == 3) then
-          if (race == playerrace) then
+        elseif UIDropDownMenu_GetSelectedID(WhoFrameDropDown) == 3 then
+          if race == playerrace then
             _G["WhoFrameButton"..i.."Variable"]:SetTextColor(.5, 1, 1)
           else
             _G["WhoFrameButton"..i.."Variable"]:SetTextColor(1, 1, 1)
@@ -225,7 +214,7 @@ module.enable = function(self)
 
         if class then
           local color = RAID_CLASS_COLORS[class]
-          _G["WhoFrameButton"..i.."Class"]:SetTextColor(color.r,color.g,color.b,1)
+          _G["WhoFrameButton"..i.."Class"]:SetTextColor(color.r, color.g, color.b, 1)
         end
 
         local color = GetDifficultyColor(level)
