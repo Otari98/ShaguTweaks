@@ -1,7 +1,6 @@
 local _G = ShaguTweaks.GetGlobalEnv()
 local T = ShaguTweaks.T
-local strsplit = ShaguTweaks.strsplit
-
+local gfind = string.gmatch or string.gfind
 local module = ShaguTweaks:register({
   title = T["Auto Stance"],
   description = T["Automatically switch to the required warrior or druid stance on spell cast."],
@@ -14,8 +13,8 @@ module.enable = function(self)
   stancedance.scanString = string.gsub(SPELL_FAILED_ONLY_SHAPESHIFT, "%%s", "(.+)")
   stancedance:RegisterEvent("UI_ERROR_MESSAGE")
   stancedance:SetScript("OnEvent", function()
-    for stances in string.gfind(arg1, stancedance.scanString) do
-      for _, stance in pairs({ strsplit(",", stances)}) do
+    for stances in gfind(arg1, stancedance.scanString) do
+      for stance in gfind(stances, "[^,]+") do
         CastSpellByName(string.gsub(stance,"^%s*(.-)%s*$", "%1"))
       end
     end
