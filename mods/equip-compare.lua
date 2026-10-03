@@ -1,5 +1,8 @@
 local _G = ShaguTweaks.GetGlobalEnv()
 local T = ShaguTweaks.T
+local GetItemIDFromLink = ShaguTweaks.GetItemIDFromLink
+local GetItemLinkByName = ShaguTweaks.GetItemLinkByName
+local HookScript = ShaguTweaks.HookScript
 
 local module = ShaguTweaks:register({
   title = T["Equip Compare"],
@@ -10,121 +13,6 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function()
-  -- hook tooltip methods to extract item ID
-  local function HookTooltip(tooltip)
-    local original_SetLootRollItem    = tooltip.SetLootRollItem
-    local original_SetLootItem        = tooltip.SetLootItem
-    local original_SetMerchantItem    = tooltip.SetMerchantItem
-    local original_SetQuestLogItem    = tooltip.SetQuestLogItem
-    local original_SetQuestItem       = tooltip.SetQuestItem
-    local original_SetHyperlink       = tooltip.SetHyperlink
-    local original_SetBagItem         = tooltip.SetBagItem
-    local original_SetInboxItem       = tooltip.SetInboxItem
-    local original_SetInventoryItem   = tooltip.SetInventoryItem
-    local original_SetCraftItem       = tooltip.SetCraftItem
-    local original_SetCraftSpell      = tooltip.SetCraftSpell
-    local original_SetTradeSkillItem  = tooltip.SetTradeSkillItem
-    local original_SetAuctionItem     = tooltip.SetAuctionItem
-    local original_SetAuctionSellItem = tooltip.SetAuctionSellItem
-    local original_SetTradePlayerItem = tooltip.SetTradePlayerItem
-    local original_SetTradeTargetItem = tooltip.SetTradeTargetItem
-
-    local original_OnHide = tooltip:GetScript("OnHide")
-
-    tooltip:SetScript("OnHide", function()
-      if original_OnHide then original_OnHide() end
-      ShoppingTooltip1:Hide()
-      ShoppingTooltip2:Hide()
-      this.itemID = nil
-    end)
-
-    function tooltip.SetLootRollItem(self, rollID)
-      original_SetLootRollItem(self, rollID)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetLootRollItemLink(rollID))
-    end
-
-    function tooltip.SetLootItem(self, slot)
-      original_SetLootItem(self, slot)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetLootSlotLink(slot))
-    end
-
-    function tooltip.SetMerchantItem(self, merchantIndex)
-      original_SetMerchantItem(self, merchantIndex)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetMerchantItemLink(merchantIndex))
-    end
-
-    function tooltip.SetQuestLogItem(self, itemType, index)
-      original_SetQuestLogItem(self, itemType, index)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetQuestLogItemLink(itemType, index))
-    end
-
-    function tooltip.SetQuestItem(self, itemType, index)
-      original_SetQuestItem(self, itemType, index)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetQuestItemLink(itemType, index))
-    end
-
-    function tooltip.SetHyperlink(self, arg1)
-      original_SetHyperlink(self, arg1)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(arg1)
-    end
-
-    function tooltip.SetBagItem(self, container, slot)
-      local hasCooldown, repairCost = original_SetBagItem(self, container, slot)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetContainerItemLink(container, slot))
-      return hasCooldown, repairCost
-    end
-
-    function tooltip.SetInboxItem(self, mailID, attachmentIndex)
-      original_SetInboxItem(self, mailID, attachmentIndex)
-      self.itemID = ShaguTweaks.GetItemLinkByName(GetInboxItem(mailID))
-    end
-
-    function tooltip.SetInventoryItem(self, unit, slot)
-      local hasItem, hasCooldown, repairCost = original_SetInventoryItem(self, unit, slot)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetInventoryItemLink(unit, slot))
-      return hasItem, hasCooldown, repairCost
-    end
-
-    function tooltip.SetCraftItem(self, skill, slot)
-      original_SetCraftItem(self, skill, slot)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetCraftReagentItemLink(skill, slot))
-    end
-
-    function tooltip.SetCraftSpell(self, slot)
-      original_SetCraftSpell(self, slot)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetCraftItemLink(slot))
-    end
-
-    function tooltip.SetTradeSkillItem(self, skillIndex, reagentIndex)
-      original_SetTradeSkillItem(self, skillIndex, reagentIndex)
-      if reagentIndex then
-        self.itemID = ShaguTweaks.GetItemIDFromLink(GetTradeSkillReagentItemLink(skillIndex, reagentIndex))
-      else
-        self.itemID = ShaguTweaks.GetItemIDFromLink(GetTradeSkillItemLink(skillIndex))
-      end
-    end
-
-    function tooltip.SetAuctionItem(self, atype, index)
-      original_SetAuctionItem(self, atype, index)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetAuctionItemLink(atype, index))
-    end
-
-    function tooltip.SetAuctionSellItem(self)
-      original_SetAuctionSellItem(self)
-      self.itemID = ShaguTweaks.GetItemLinkByName(GetAuctionSellItemInfo())
-    end
-
-    function tooltip.SetTradePlayerItem(self, index)
-      original_SetTradePlayerItem(self, index)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetTradePlayerItemLink(index))
-    end
-
-    function tooltip.SetTradeTargetItem(self, index)
-      original_SetTradeTargetItem(self, index)
-      self.itemID = ShaguTweaks.GetItemIDFromLink(GetTradeTargetItemLink(index))
-    end
-  end
-
   local wrapping_lines = {
     ["^Set:"] = gsub("^"..ITEM_SET_BONUS, "%%s", ""),
     ["^%(%d%) Set:"] = gsub(gsub(ITEM_SET_BONUS_GRAY, "%(%%d%)", "^%%(%%d%%)"), "%%s", ""),
@@ -155,6 +43,7 @@ module.enable = function()
       local rightText = right:IsShown() and right:GetText()
       local rL, gL, bL = left:GetTextColor()
       local rR, gR, bR = right:GetTextColor()
+      if not lines[i] then lines[i] = {} end
       lines[i][1] = leftText
       lines[i][2] = rightText
       lines[i][3] = rL
@@ -193,36 +82,28 @@ module.enable = function()
     tooltip:Show()
   end
 
-  local invtype_to_index = {
-    INVTYPE_AMMO = {0},
-    INVTYPE_HEAD = {1},
-    INVTYPE_NECK = {2},
-    INVTYPE_SHOULDER = {3},
-    INVTYPE_BODY = {4},
-    INVTYPE_CHEST = {5},
-    INVTYPE_ROBE = {5},
-    INVTYPE_WAIST = {6},
-    INVTYPE_LEGS = {7},
-    INVTYPE_FEET = {8},
-    INVTYPE_WRIST = {9},
-    INVTYPE_HAND = {10},
-    INVTYPE_FINGER = {11, 12},
-    INVTYPE_TRINKET = {13, 14},
-    INVTYPE_CLOAK = {15},
-    INVTYPE_2HWEAPON = {16, 17},
-    INVTYPE_WEAPONMAINHAND = {16, 17},
-    INVTYPE_WEAPON = {16, 17},
-    INVTYPE_WEAPONOFFHAND = {16, 17},
-    INVTYPE_HOLDABLE = {16, 17},
-    INVTYPE_SHIELD = {16, 17},
-    INVTYPE_RANGED = {18},
-    INVTYPE_RANGEDRIGHT = {18},
-    INVTYPE_TABARD = {19},
-  }
-
   local function SlotIndex(invtype)
-    if not invtype_to_index[invtype] then return end
-    return invtype_to_index[invtype][1], invtype_to_index[invtype][2]
+    if invtype == "INVTYPE_AMMO" then return 0
+    elseif invtype == "INVTYPE_HEAD" then return 1
+    elseif invtype == "INVTYPE_NECK" then return 2
+    elseif invtype == "INVTYPE_SHOULDER" then return 3
+    elseif invtype == "INVTYPE_BODY" then return 4
+    elseif invtype == "INVTYPE_CHEST" then return 5
+    elseif invtype == "INVTYPE_ROBE" then return 5
+    elseif invtype == "INVTYPE_WAIST" then return 6
+    elseif invtype == "INVTYPE_LEGS" then return 7
+    elseif invtype == "INVTYPE_FEET" then return 8
+    elseif invtype == "INVTYPE_WRIST" then return 9
+    elseif invtype == "INVTYPE_HAND" then return 10
+    elseif invtype == "INVTYPE_FINGER" then return 11, 12
+    elseif invtype == "INVTYPE_TRINKET" then return 13, 14
+    elseif invtype == "INVTYPE_CLOAK" then return 15
+    elseif invtype == "INVTYPE_2HWEAPON" or invtype == "INVTYPE_WEAPONMAINHAND" or invtype == "INVTYPE_WEAPON"
+        or invtype == "INVTYPE_WEAPONOFFHAND" or invtype == "INVTYPE_HOLDABLE" or invtype == "INVTYPE_SHIELD"
+        then return 16, 17
+    elseif invtype == "INVTYPE_RANGED" or invtype == "INVTYPE_RANGEDRIGHT" then return 18
+    elseif invtype == "INVTYPE_TABARD" then return 19
+    end
   end
 
   -- prevent tooltips from going off screen
@@ -238,12 +119,18 @@ module.enable = function()
     end
   end
 
-  local function ShowCompare(tooltip)
+  local function ShowCompare(tooltip, onMouseOverOnly)
     -- abort if shift is not pressed
-    if not IsShiftKeyDown() then
+    if not IsShiftKeyDown() or (onMouseOverOnly and GetMouseFocus() ~= tooltip) then
       ShoppingTooltip1:Hide()
       ShoppingTooltip2:Hide()
       return
+    end
+
+    if tooltip.GetItem then
+      local name, link, itemID = tooltip:GetItem()
+      tooltip.itemID = itemID or GetItemIDFromLink(link)
+      tooltip.itemLink = link
     end
 
     if not tooltip.itemID then return end
@@ -255,24 +142,27 @@ module.enable = function()
     if not index1 then return end
 
     -- determine screen part
-    local x = GetCursorPosition() / UIParent:GetEffectiveScale()
-    local anchor = x < GetScreenWidth() / 2 and "TOPLEFT" or "TOPRIGHT"
-    local relative = x < GetScreenWidth() / 2 and "TOPRIGHT" or "TOPLEFT"
-
-    -- overwrite position for tooltips without owner
-    local pos, parent = tooltip:GetPoint()
-    if parent and parent == UIParent and pos == "TOPRIGHT" then
-      anchor = "TOPRIGHT"
-      relative = "TOPLEFT"
+    local x = GetCursorPosition() / UIParent:GetScale()
+    local middle = GetScreenWidth() / 2
+    local anchor, relative
+    if x < middle then
+      anchor, relative = "TOPLEFT", "TOPRIGHT"
+    else
+      anchor, relative = "TOPRIGHT", "TOPLEFT"
     end
 
     -- first tooltip
     ShoppingTooltip1:SetOwner(tooltip, "ANCHOR_NONE")
     ShoppingTooltip1:ClearAllPoints()
     ShoppingTooltip1:SetPoint(anchor, tooltip, relative, 0, 0)
-    ShoppingTooltip1:SetInventoryItem("player", index1)
-    ShoppingTooltip1:Show()
-    AddHeader(ShoppingTooltip1)
+    if ShoppingTooltip1.SetHyperlinkCompareItem then
+      ShoppingTooltip1:SetHyperlinkCompareItem(tooltip.itemLink, 1, true)
+      ShoppingTooltip1:Show()
+    else
+      ShoppingTooltip1:SetInventoryItem("player", index1)
+      ShoppingTooltip1:Show()
+      AddHeader(ShoppingTooltip1)
+    end
 
     -- second tooltip
     if index2 and GetInventoryItemLink("player", index2) then
@@ -283,27 +173,151 @@ module.enable = function()
       else
         ShoppingTooltip2:SetPoint(anchor, tooltip, relative, 0, 0)
       end
-      ShoppingTooltip2:SetInventoryItem("player", index2)
-      ShoppingTooltip2:Show()
-      AddHeader(ShoppingTooltip2)
+      if ShoppingTooltip1.SetHyperlinkCompareItem then
+        ShoppingTooltip2:SetHyperlinkCompareItem(tooltip.itemLink, 2, true)
+        ShoppingTooltip2:Show()
+      else
+        ShoppingTooltip2:SetInventoryItem("player", index2)
+        ShoppingTooltip2:Show()
+        AddHeader(ShoppingTooltip2)
+      end
+    end
+  end
+
+  -- hook tooltip methods to extract item ID
+  local function HookTooltip(tooltip, onMouseOverOnly)
+    if not tooltip then return end
+
+    HookScript(tooltip, "OnHide", function()
+      ShoppingTooltip1:Hide()
+      ShoppingTooltip2:Hide()
+      tooltip.itemID = nil
+      tooltip.itemLink = nil
+    end)
+
+    HookScript(tooltip, "OnUpdate", function()
+      ShowCompare(tooltip, onMouseOverOnly)
+    end)
+
+    if tooltip.GetItem then return end
+
+    local original_SetInventoryItem = tooltip.SetInventoryItem
+    function tooltip.SetInventoryItem(self, unit, slot)
+      local hasItem, hasCooldown, repairCost = original_SetInventoryItem(self, unit, slot)
+      self.itemID = GetItemIDFromLink(GetInventoryItemLink(unit, slot))
+      return hasItem, hasCooldown, repairCost
+    end
+
+    local original_SetBagItem = tooltip.SetBagItem
+    function tooltip.SetBagItem(self, container, slot)
+      local hasCooldown, repairCost = original_SetBagItem(self, container, slot)
+      self.itemID = GetItemIDFromLink(GetContainerItemLink(container, slot))
+      return hasCooldown, repairCost
+    end
+
+    local original_SetHyperlink = tooltip.SetHyperlink
+    function tooltip.SetHyperlink(self, arg1)
+      original_SetHyperlink(self, arg1)
+      self.itemID = GetItemIDFromLink(arg1)
+    end
+
+    local original_SetLootRollItem = tooltip.SetLootRollItem
+    function tooltip.SetLootRollItem(self, rollID)
+      original_SetLootRollItem(self, rollID)
+      self.itemID = GetItemIDFromLink(GetLootRollItemLink(rollID))
+    end
+
+    local original_SetLootItem = tooltip.SetLootItem
+    function tooltip.SetLootItem(self, slot)
+      original_SetLootItem(self, slot)
+      self.itemID = GetItemIDFromLink(GetLootSlotLink(slot))
+    end
+
+    local original_SetMerchantItem = tooltip.SetMerchantItem
+    function tooltip.SetMerchantItem(self, merchantIndex)
+      original_SetMerchantItem(self, merchantIndex)
+      self.itemID = GetItemIDFromLink(GetMerchantItemLink(merchantIndex))
+    end
+
+    local original_SetQuestLogItem = tooltip.SetQuestLogItem
+    function tooltip.SetQuestLogItem(self, itemType, index)
+      original_SetQuestLogItem(self, itemType, index)
+      self.itemID = GetItemIDFromLink(GetQuestLogItemLink(itemType, index))
+    end
+
+    local original_SetQuestItem = tooltip.SetQuestItem
+    function tooltip.SetQuestItem(self, itemType, index)
+      original_SetQuestItem(self, itemType, index)
+      self.itemID = GetItemIDFromLink(GetQuestItemLink(itemType, index))
+    end
+
+    local original_SetInboxItem = tooltip.SetInboxItem
+    function tooltip.SetInboxItem(self, mailID, attachmentIndex)
+      original_SetInboxItem(self, mailID, attachmentIndex)
+      if GetInboxItemLink then
+        self.itemID = GetItemIDFromLink(GetInboxItemLink(mailID, attachmentIndex))
+      else
+        self.itemID = GetItemIDFromLink(GetItemLinkByName(GetInboxItem(mailID, attachmentIndex)))
+      end
+    end
+
+    local original_SetCraftItem = tooltip.SetCraftItem
+    function tooltip.SetCraftItem(self, skill, slot)
+      original_SetCraftItem(self, skill, slot)
+      self.itemID = GetItemIDFromLink(GetCraftReagentItemLink(skill, slot))
+    end
+
+    local original_SetCraftSpell = tooltip.SetCraftSpell
+    function tooltip.SetCraftSpell(self, slot)
+      original_SetCraftSpell(self, slot)
+      self.itemID = GetItemIDFromLink(GetCraftItemLink(slot))
+    end
+
+    local original_SetTradeSkillItem = tooltip.SetTradeSkillItem
+    function tooltip.SetTradeSkillItem(self, skillIndex, reagentIndex)
+      original_SetTradeSkillItem(self, skillIndex, reagentIndex)
+      if reagentIndex then
+        self.itemID = GetItemIDFromLink(GetTradeSkillReagentItemLink(skillIndex, reagentIndex))
+      else
+        self.itemID = GetItemIDFromLink(GetTradeSkillItemLink(skillIndex))
+      end
+    end
+
+    local original_SetAuctionItem = tooltip.SetAuctionItem
+    function tooltip.SetAuctionItem(self, atype, index)
+      original_SetAuctionItem(self, atype, index)
+      self.itemID = GetItemIDFromLink(GetAuctionItemLink(atype, index))
+    end
+
+    local original_SetAuctionSellItem = tooltip.SetAuctionSellItem
+    function tooltip.SetAuctionSellItem(self)
+      original_SetAuctionSellItem(self)
+      self.itemID = GetItemIDFromLink(GetItemLinkByName(GetAuctionSellItemInfo()))
+    end
+
+    local original_SetTradePlayerItem = tooltip.SetTradePlayerItem
+    function tooltip.SetTradePlayerItem(self, index)
+      original_SetTradePlayerItem(self, index)
+      self.itemID = GetItemIDFromLink(GetTradePlayerItemLink(index))
+    end
+
+    local original_SetTradeTargetItem = tooltip.SetTradeTargetItem
+    function tooltip.SetTradeTargetItem(self, index)
+      original_SetTradeTargetItem(self, index)
+      self.itemID = GetItemIDFromLink(GetTradeTargetItemLink(index))
     end
   end
 
   -- show item compare on default tooltips
   HookTooltip(GameTooltip)
-  local default = CreateFrame("Frame", nil, GameTooltip)
-  default:SetScript("OnUpdate", function()
-    ShowCompare(GameTooltip)
-  end)
+  HookTooltip(ItemRefTooltip, true)
 
   -- show compare on atlas tooltips
   ShaguTweaks.HookAddonOrVariable("AtlasLoot", function()
     HookTooltip(AtlasLootTooltip)
     HookTooltip(AtlasLootTooltip2)
-    local atlas = CreateFrame("Frame", nil, AtlasLootTooltip)
-    atlas:SetScript("OnUpdate", function()
-      ShowCompare(AtlasLootTooltip)
-      ShowCompare(AtlasLootTooltip2)
-    end)
   end)
+
+  ShaguTweaks.HookTooltip = HookTooltip
+  ShaguTweaks.ShowCompare = ShowCompare
 end

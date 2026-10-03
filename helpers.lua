@@ -62,9 +62,11 @@ ShaguTweaks.GetColorGradient = function(perc)
     gradientcolors[index].h
 end
 
-ShaguTweaks.HookScript = function(f, script, func)
-  local prev = f:GetScript(script)
-  f:SetScript(script, function(a1,a2,a3,a4,a5,a6,a7,a8,a9)
+ShaguTweaks.HookScript = function(frame, script, func)
+  if not frame:HasScript(script) then return end
+  if frame.HookScript then return frame:HookScript(script, func) end
+  local prev = frame:GetScript(script)
+  frame:SetScript(script, function(a1,a2,a3,a4,a5,a6,a7,a8,a9)
     if prev then prev(a1,a2,a3,a4,a5,a6,a7,a8,a9) end
     func(a1,a2,a3,a4,a5,a6,a7,a8,a9)
   end)
@@ -333,18 +335,13 @@ ShaguTweaks.spairs = function(t, sortFunc)
 end
 
 ShaguTweaks.GetItemIDFromLink = function(itemLink)
-  if not itemLink then
-    return
-  end
+  if not itemLink then return nil end
 
-  local foundID, _ , itemID = string.find(itemLink, "item:(%d+)")
-  if not foundID then
-    return
-  end
+  local _, _, itemID = string.find(itemLink, "item:(%d+)")
+  if not itemID then return nil end
 
   return tonumber(itemID)
 end
-
 
 ShaguTweaks.GetItemCount = function(itemName)
   local count = 0
