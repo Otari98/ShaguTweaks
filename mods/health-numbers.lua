@@ -13,8 +13,9 @@ local module = ShaguTweaks:register({
 })
 
 module.enable = function(self)
-  TargetFrame.StatusTexts = CreateFrame("Frame", nil, TargetFrame)
+  TargetFrame.StatusTexts = CreateFrame("Frame", "ShaguTweaksTargetFrameStatusTexts", TargetFrame)
   TargetFrame.StatusTexts:SetAllPoints(TargetFrame)
+  TargetFrame.StatusTexts:SetFrameLevel(TargetFrame:GetFrameLevel() + 4)
 
   TargetFrameHealthBar.TextString = TargetFrame.StatusTexts:CreateFontString("TargetFrameHealthBarText", "OVERLAY")
   TargetFrameHealthBar.TextString:SetPoint("TOP", TargetFrameHealthBar, "BOTTOM", -2, 23)
