@@ -56,6 +56,8 @@ module.enable = function(self)
       return
     end
 
+    if Dismount then return Dismount() end
+
     -- scan through buffs and cancel shapeshift/mount
     for id, errorstring in pairs(dismount.errors) do
       if arg1 == errorstring then
