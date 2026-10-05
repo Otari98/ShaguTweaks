@@ -159,7 +159,7 @@ module.enable = function(self)
     local playerlink = strsub(link, 1, 6) == "player"
 
     -- don't overwrite other addons questlink hook
-    if ShaguQuest or pfQuest or Questie then questlink = nil end
+    if ShaguQuest or pfQuest or Questie or tonumber(SUPERWOW_VERSION or 0) >= 1.2 then questlink = nil end
 
     if (strsub(link, 1, 3) == "url") then
       if string.len(link) > 4 and string.sub(link,1,4) == "url:" then
@@ -180,7 +180,8 @@ module.enable = function(self)
     elseif playerlink then
       local name = strsub(link, 8)
       if ( name and (strlen(name) > 0) ) then
-        local name, _ = strsplit(":", name)
+        -- local name, _ = strsplit(":", name)
+        name = gsub(name, "^(.*):.*", "%1", 1)
         name = gsub(name, "([^%s]*)%s+([^%s]*)%s+([^%s]*)", "%3")
         name = gsub(name, "([^%s]*)%s+([^%s]*)", "%2")
         if IsShiftKeyDown() and ChatFrameEditBox:IsVisible() then
