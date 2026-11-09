@@ -38,6 +38,17 @@ libunitscan:RegisterEvent("PLAYER_TARGET_CHANGED")
 libunitscan:RegisterEvent("WHO_LIST_UPDATE")
 libunitscan:RegisterEvent("CHAT_MSG_SYSTEM")
 libunitscan:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+
+if GetPlayerInfoByGUID then
+  ShaguTweaks.hooksecurefunc(_G, "ChatFrame_OnEvent", function()
+    local guid = arg12
+    if guid then
+      local _, class, _, race, sex, name = GetPlayerInfoByGUID(guid)
+      if class and name then AddData("players", name, class, nil) end
+    end
+  end, true)
+end
+
 libunitscan:SetScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then
     -- load database
