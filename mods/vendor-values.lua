@@ -3896,7 +3896,7 @@ module.enable = function(self)
 
   local HookSetItemRef = SetItemRef
   SetItemRef = function(link, text, button)
-    local itemID = GetItemIDFromLink(GameTooltip.itemLink)
+    local itemID = GetItemIDFromLink(link)
     HookSetItemRef(link, text, button)
     if not IsAltKeyDown() and not IsShiftKeyDown() and not IsControlKeyDown() and itemID then
       AddVendorPrices(ItemRefTooltip, itemID, 1)
