@@ -64,7 +64,6 @@ end
 
 ShaguTweaks.HookScript = function(frame, script, func)
   if not frame:HasScript(script) then return end
-  if frame.HookScript then return frame:HookScript(script, func) end
   local prev = frame:GetScript(script)
   frame:SetScript(script, function(a1,a2,a3,a4,a5,a6,a7,a8,a9)
     if prev then prev(a1,a2,a3,a4,a5,a6,a7,a8,a9) end
@@ -72,18 +71,24 @@ ShaguTweaks.HookScript = function(frame, script, func)
   end)
 end
 
+local lurker
 ShaguTweaks.HookAddonOrVariable = function(addon, func)
-  local lurker = CreateFrame("Frame", nil)
-  lurker.func = func
-  lurker:RegisterEvent("ADDON_LOADED")
-  lurker:RegisterEvent("VARIABLES_LOADED")
-  lurker:RegisterEvent("PLAYER_ENTERING_WORLD")
-  lurker:SetScript("OnEvent",function()
-    if IsAddOnLoaded(addon) or _G[addon] then
-      this:func()
-      this:UnregisterAllEvents()
-    end
-  end)
+  if not lurker then
+    lurker = CreateFrame("Frame")
+    lurker.hooks = {}
+    lurker:RegisterEvent("ADDON_LOADED")
+    lurker:RegisterEvent("VARIABLES_LOADED")
+    lurker:RegisterEvent("PLAYER_ENTERING_WORLD")
+    lurker:SetScript("OnEvent", function()
+      for addon, func in pairs(lurker.hooks) do
+        if IsAddOnLoaded(addon) or _G[addon] then
+          func()
+          lurker.hooks[addon] = nil
+        end
+      end
+    end)
+  end
+  lurker.hooks[addon] = func
 end
 
 local hooks = {}
@@ -94,24 +99,25 @@ ShaguTweaks.hooksecurefunc = function(tbl, name, func, prepend)
 
   if not tbl or not tbl[name] then return end
 
-  hooks[tostring(func)] = {}
-  hooks[tostring(func)]["old"] = tbl[name]
-  hooks[tostring(func)]["new"] = func
+  local funcid = tostring(func)
+  hooks[funcid] = {}
+  hooks[funcid]["old"] = tbl[name]
+  hooks[funcid]["new"] = func
 
   if prepend then
-    hooks[tostring(func)]["function"] = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
-      hooks[tostring(func)]["new"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
-      return hooks[tostring(func)]["old"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
+    hooks[funcid]["function"] = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
+      hooks[funcid]["new"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
+      return hooks[funcid]["old"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
     end
   else
-    hooks[tostring(func)]["function"] = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
-      local r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16 = hooks[tostring(func)]["old"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
-      hooks[tostring(func)]["new"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
+    hooks[funcid]["function"] = function(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
+      local r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16 = hooks[funcid]["old"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
+      hooks[funcid]["new"](a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
       return r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16
     end
   end
 
-  tbl[name] = hooks[tostring(func)]["function"]
+  tbl[name] = hooks[funcid]["function"]
 end
 
 local sanitize_cache = {}
@@ -326,7 +332,6 @@ local function orderedNext(t, state)
   end
 
   t.__orderedIndex = nil
-  return
 end
 
 ShaguTweaks.spairs = function(t, sortFunc)
@@ -349,13 +354,11 @@ ShaguTweaks.GetItemCount = function(itemName)
     for slot = 1, GetContainerNumSlots(bag) do
       local _, itemCount = GetContainerItemInfo(bag, slot)
       if itemCount then
-        local itemLink = GetContainerItemLink(bag,slot)
+        local itemLink = GetContainerItemLink(bag, slot)
         local itemID = ShaguTweaks.GetItemIDFromLink(itemLink)
         local queryName = GetItemInfo(itemID)
-        if queryName and queryName ~= "" then
-          if queryName == itemName then
-            count = count + itemCount
-          end
+        if queryName and queryName == itemName then
+          count = count + itemCount
         end
       end
     end
@@ -372,9 +375,9 @@ ShaguTweaks.GetItemLinkByName = function(name)
 
   for itemID = 1, 99999 do
     local itemName, itemLink, itemQuality = GetItemInfo(itemID)
-    if (itemName and itemName == name) then
+    if itemName and itemName == name then
       local _, _, _, hex = GetItemQualityColor(tonumber(itemQuality))
-      local hyperLink = hex.. "|H".. itemLink .."|h["..itemName.."]|h" .. FONT_COLOR_CODE_CLOSE
+      local hyperLink = hex.."|H"..itemLink.."|h["..itemName.."]|h"..FONT_COLOR_CODE_CLOSE
       itemLinkByNameCache[name] = hyperLink
       return hyperLink
     end
