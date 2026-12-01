@@ -3871,8 +3871,14 @@ end
 ShaguTweaks.SellValueDB = data
 
 local function AddVendorPrices(frame, id, count)
-  if ShaguTweaks.SellValueDB[id] and ShaguTweaks.SellValueDB[id] > 0 then
-    SetTooltipMoney(frame, ShaguTweaks.SellValueDB[id] * count)
+  local value = 0
+  if C_Item and tonumber(id) then
+    value = (C_Item.GetItemSellPriceByID(id) or 0) * count
+  elseif ShaguTweaks.SellValueDB[id] and ShaguTweaks.SellValueDB[id] > 0 then
+    value = ShaguTweaks.SellValueDB[id] * count
+  end
+  if value > 0 then
+    SetTooltipMoney(frame, value)
     frame:Show()
   end
 end
