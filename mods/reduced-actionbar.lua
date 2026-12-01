@@ -1,6 +1,7 @@
 local _G = ShaguTweaks.GetGlobalEnv()
 local T = ShaguTweaks.T
 local hooksecurefunc = hooksecurefunc or ShaguTweaks.hooksecurefunc
+local HookScript = ShaguTweaks.HookScript
 
 local module = ShaguTweaks:register({
   title = T["Reduced Actionbar Size"],
@@ -106,19 +107,17 @@ module.enable = function(self)
   MainMenuBarTexture1:SetPoint("RIGHT", MainMenuBarArtFrame, "RIGHT")
 
   -- move gryphon textures
-  MainMenuBarLeftEndCap:SetPoint("RIGHT", MainMenuBarArtFrame, "LEFT", 29.5, 0)
-  MainMenuBarRightEndCap:SetPoint("LEFT", MainMenuBarArtFrame, "RIGHT", -31.5, 0)
+  MainMenuBarLeftEndCap:SetPoint("RIGHT", MainMenuBarArtFrame, "LEFT", 30, 0)
+  MainMenuBarRightEndCap:SetPoint("LEFT", MainMenuBarArtFrame, "RIGHT", -31, 0)
 
   -- move MultiBarBottomRight ontop of MultiBarBottomLeft
+  MultiBarBottomLeft:SetFrameStrata("MEDIUM")
+  MultiBarBottomRight:SetFrameStrata("MEDIUM")
   MultiBarBottomRight:ClearAllPoints()
   MultiBarBottomRight:SetPoint("BOTTOM", MultiBarBottomLeft, "TOP", 0, 5)
 
   -- reload custom frame positions after original frame manage runs
-  local hookUIParent_ManageFramePositions = UIParent_ManageFramePositions
-  UIParent_ManageFramePositions = function(a1, a2, a3)
-    -- run original function
-    hookUIParent_ManageFramePositions(a1, a2, a3)
-
+  hooksecurefunc(_G, "UIParent_ManageFramePositions", function()
     -- move top actionbar if xp or reputation is tracked
     MultiBarBottomLeft:ClearAllPoints()
     if MainMenuExpBar:IsVisible() or ReputationWatchBar:IsVisible() then
@@ -154,11 +153,10 @@ module.enable = function(self)
     local pet_offset = PetActionBarFrame:IsVisible() and 40 or 0
     local stance_offset = ShapeshiftBarFrame:IsVisible() and 40 or 0
     CastingBarFrame:SetPoint("BOTTOM", anchor, "TOP", 0, 10 + pet_offset + stance_offset)
-  end
+  end)
 
   -- restore frame positions when UIParent becomes visible
-  local restore = CreateFrame("Frame", nil, UIParent)
-  restore:SetScript("OnShow", UIParent_ManageFramePositions)
+  HookScript(UIParent, "OnShow", UIParent_ManageFramePositions)
 
   -- enforce pet actionbar offset after pet actionbar becomes visible
   hooksecurefunc("ShowPetActionBar", function()
