@@ -62,13 +62,20 @@ ShaguTweaks.GetColorGradient = function(perc)
     gradientcolors[index].h
 end
 
-ShaguTweaks.HookScript = function(frame, script, func)
+ShaguTweaks.HookScript = function(frame, script, func, prepend)
   if not frame:HasScript(script) then return end
   local prev = frame:GetScript(script)
-  frame:SetScript(script, function(a1,a2,a3,a4,a5,a6,a7,a8,a9)
-    if prev then prev(a1,a2,a3,a4,a5,a6,a7,a8,a9) end
-    func(a1,a2,a3,a4,a5,a6,a7,a8,a9)
-  end)
+  if prepend then
+    frame:SetScript(script, function(a1,a2,a3,a4,a5,a6,a7,a8,a9)
+      func(a1,a2,a3,a4,a5,a6,a7,a8,a9)
+      if prev then prev(a1,a2,a3,a4,a5,a6,a7,a8,a9) end
+    end)
+  else
+    frame:SetScript(script, function(a1,a2,a3,a4,a5,a6,a7,a8,a9)
+      if prev then prev(a1,a2,a3,a4,a5,a6,a7,a8,a9) end
+      func(a1,a2,a3,a4,a5,a6,a7,a8,a9)
+    end)
+  end
 end
 
 local lurker
